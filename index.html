@@ -246,6 +246,7 @@
                 this.time += this.MINUTES_PER_TURN;
                 this.turnCount--;
                 this.renderTime();
+                this.updateDrone();
 
                 if (this.turnCount <= 0) {
                     setTimeout(() => this.win(), 1000);
@@ -374,6 +375,8 @@
                 if (p > 50) fill.style.backgroundColor = '#0f0';
                 else if (p > 25) fill.style.backgroundColor = '#ff0';
                 else fill.style.backgroundColor = '#f00';
+
+                this.updateDrone();
             },
 
             startCooking(keepBubble = false) {
@@ -593,6 +596,7 @@
 
             triggerGameOver(reason) {
                 this.stopPatienceDecay();
+                this.stopDrone();
                 this.state = 'gameover';
                 window.speechSynthesis.cancel();
                 document.getElementById('game-over-screen').classList.remove('hidden');
@@ -602,6 +606,7 @@
 
             win() {
                 this.state = 'win';
+                this.stopDrone();
                 window.speechSynthesis.cancel();
                 document.getElementById('win-screen').classList.remove('hidden');
                 document.getElementById('final-score').innerText = `$${this.money}`;
@@ -665,13 +670,119 @@
             },
 
             playDrone() {
-                const osc = AUDIO_CTX.createOscillator();
-                const gain = AUDIO_CTX.createGain();
-                osc.connect(gain);
-                gain.connect(AUDIO_CTX.destination);
-                osc.frequency.value = 40;
-                gain.gain.value = 0.05;
-                osc.start();
+                this.stopDrone();
+                const now = AUDIO_CTX.currentTime;
+
+                const master = AUDIO_CTX.createGain();
+                master.gain.value = 0.03;
+                master.connect(AUDIO_CTX.destination);
+
+                // Capa grave: triángulo (tiene armónicos, audible en parlantes chicos)
+                const oscA = AUDIO_CTX.createOscillator();
+                oscA.type = 'triangle';
+                const gainA = AUDIO_CTX.createGain();
+                gainA.gain.value = 0.35;
+                oscA.frequency.value = 55;
+                oscA.connect(gainA);
+                gainA.connect(master);
+
+                // Desafinado: pulso lento
+                const oscB = AUDIO_CTX.createOscillator();
+                oscB.type = 'triangle';
+                const gainB = AUDIO_CTX.createGain();
+                gainB.gain.value = 0.25;
+                oscB.frequency.value = 56;
+                oscB.connect(gainB);
+                gainB.connect(master);
+
+                // Capa de acorde: quinta abierta A2 + E3, audible en cualquier parlante
+                const oscC = AUDIO_CTX.createOscillator();
+                oscC.type = 'sine';
+                const gainC = AUDIO_CTX.createGain();
+                gainC.gain.value = 0.12;
+                oscC.frequency.value = 110;
+                oscC.connect(gainC);
+                gainC.connect(master);
+
+                const oscD = AUDIO_CTX.createOscillator();
+                oscD.type = 'sine';
+                const gainD = AUDIO_CTX.createGain();
+                gainD.gain.value = 0.07;
+                oscD.frequency.value = 164.8;
+                oscD.connect(gainD);
+                gainD.connect(master);
+
+                // Viento: ruido blanco filtrado, muy sutil
+                const noise = AUDIO_CTX.createBufferSource();
+                noise.buffer = this.makeNoiseBuffer();
+                noise.loop = true;
+                const noiseFilter = AUDIO_CTX.createBiquadFilter();
+                noiseFilter.type = 'lowpass';
+                noiseFilter.frequency.value = 400;
+                const noiseGain = AUDIO_CTX.createGain();
+                noiseGain.gain.value = 0.02;
+                noise.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(master);
+
+                // LFO: el volumen "respira" lentamente
+                const lfo = AUDIO_CTX.createOscillator();
+                lfo.frequency.value = 0.2;
+                const lfoGain = AUDIO_CTX.createGain();
+                lfoGain.gain.value = 0.012;
+                lfo.connect(lfoGain);
+                lfoGain.connect(master.gain);
+
+                oscA.start(now); oscB.start(now); oscC.start(now); oscD.start(now);
+                noise.start(now); lfo.start(now);
+
+                this.drone = { master, oscA, oscB, oscC, oscD, noise, noiseGain, lfo };
+                this.updateDrone();
+            },
+
+            makeNoiseBuffer() {
+                const length = AUDIO_CTX.sampleRate * 2;
+                const buffer = AUDIO_CTX.createBuffer(1, length, AUDIO_CTX.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+                return buffer;
+            },
+
+            updateDrone() {
+                if (!this.drone) return;
+
+                // Tensión: sube si el cliente pierde paciencia y conforme avanzan los turnos
+                let patienceTension = 0;
+                if (this.customer) patienceTension = 1 - Math.max(0, this.customer.patience) / 100;
+                const turnTension = 1 - this.turnCount / this.TOTAL_TURNS;
+                const tension = Math.max(patienceTension, turnTension);
+
+                const subFreq = 55 + tension * 15;    // 55..70 Hz
+                const padFreq = 110 + tension * 25;   // 110..135 Hz
+                const baseGain = 0.03 + tension * 0.07;
+
+                const { master, oscA, oscB, oscC, oscD, noiseGain } = this.drone;
+                const now = AUDIO_CTX.currentTime;
+
+                master.gain.setTargetAtTime(baseGain, now, 0.3);
+                oscA.frequency.setTargetAtTime(subFreq, now, 0.3);
+                oscB.frequency.setTargetAtTime(subFreq * 1.02, now, 0.3);
+                oscC.frequency.setTargetAtTime(padFreq, now, 0.3);
+                oscD.frequency.setTargetAtTime(padFreq * 1.5, now, 0.3); // quinta
+                noiseGain.gain.setTargetAtTime(0.015 + tension * 0.025, now, 0.3);
+            },
+
+            stopDrone() {
+                if (!this.drone) return;
+                const { master, oscA, oscB, oscC, oscD, noise, lfo } = this.drone;
+                this.drone = null;
+                const now = AUDIO_CTX.currentTime;
+                master.gain.cancelScheduledValues(now);
+                master.gain.setValueAtTime(master.gain.value, now);
+                master.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                setTimeout(() => {
+                    oscA.stop(); oscB.stop(); oscC.stop(); oscD.stop(); noise.stop(); lfo.stop();
+                }, 600);
             }
         };
     </script>
