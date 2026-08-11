@@ -164,7 +164,8 @@
         <button onclick="location.reload()" class="btn-retro bg-black text-white border-white">OTRO TURNO</button>
     </div>
 
-    <script src="characters.js"></script>
+    <script src="humans.js"></script>
+    <script src="entities.js"></script>
     <script>
         const AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)();
 
@@ -193,8 +194,8 @@
             deck: [],
 
             start() {
-                if (typeof CHARACTERS_DB === 'undefined') {
-                    console.error("Error: CHARACTERS_DB no está definido. Verifica que characters.js se haya cargado correctamente.");
+                if (typeof HUMANS_DB === 'undefined' || typeof ENTITIES_DB === 'undefined') {
+                    console.error("Error: HUMANS_DB o ENTITIES_DB no están definidos. Verifica que humans.js y entities.js se hayan cargado correctamente.");
                     alert("Error: No se pudo cargar la base de datos de personajes.");
                     return;
                 }
@@ -204,11 +205,7 @@
                 if (AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume();
                 document.getElementById('start-screen').classList.add('hidden');
 
-                // Mezclar y seleccionar personajes. Aseguramos mezcla total.
-                this.deck = [...CHARACTERS_DB].sort(() => Math.random() - 0.5);
-
-                // Asegurar que solo jugamos 6 turnos aunque haya más personajes en DB
-                this.deck = this.deck.slice(0, 6);
+                this.deck = this.buildDeck();
 
                 this.state = 'playing';
                 this.time = 0;
@@ -217,6 +214,22 @@
                 this.renderTime();
                 this.scheduleNextCustomer();
                 this.playDrone();
+            },
+
+            buildDeck() {
+                // Mezclar por separado: siempre habrá entre 1 y 4 entidades por turno.
+                const entities = [...ENTITIES_DB].sort(() => Math.random() - 0.5);
+                const humans = [...HUMANS_DB].sort(() => Math.random() - 0.5);
+
+                const maxEntities = Math.min(this.TOTAL_TURNS, 4);
+                const entityCount = 1 + Math.floor(Math.random() * maxEntities);
+                const selectedEntities = entities.slice(0, entityCount);
+
+                const humanCount = this.TOTAL_TURNS - selectedEntities.length;
+                const selectedHumans = humans.slice(0, humanCount);
+
+                // Barajar todo junto para que el orden de aparición sea aleatorio.
+                return [...selectedEntities, ...selectedHumans].sort(() => Math.random() - 0.5);
             },
 
             updateCostLabels() {
