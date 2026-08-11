@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="max-age=300">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COMPLETO CART FROM HELL: AHHHYUN CATS CITY EDITION</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <div id="crt-overlay"></div>
+
+    <!-- HUD FIXED -->
+    <div class="fixed top-0 left-0 w-full p-2 flex justify-between items-center z-50 pointer-events-none">
+         <div class="text-green-500 text-2xl font-bold drop-shadow-md bg-black/50 px-2 rounded" id="money-panel">$0</div>
+         <div class="flex items-center gap-2">
+             <div id="clock-panel" class="text-red-600 text-2xl font-bold drop-shadow-md bg-black/50 px-2 rounded pointer-events-auto">12:00</div>
+             <div class="text-gray-500 text-2xl font-bold drop-shadow-md bg-black/50 px-2 rounded" id="turn-indicator">Clientes: 6</div>
+         </div>
+    </div>
+
+    <div id="game-container" class="flex flex-col h-screen overflow-hidden">
+        <!-- TOP SECTION: Window View + HUD -->
+        <div id="window-view" class="relative flex-1 bg-gray-900 overflow-hidden">
+            
+            <!-- Window Content -->
+            <div id="particles" class="absolute inset-0 opacity-30"></div>
+            <div id="customer">
+                <div class="customer-eyes">
+                    <div class="eye"></div>
+                    <div class="eye"></div>
+                </div>
+            </div>
+            <div id="dialogue-bubble">...</div>
+        </div>
+
+        <!-- BOTTOM SECTION: Interaction -->
+        <div id="counter-top">
+            
+            <!-- PLATO (Visual) -->
+            <div id="plate-area" class="hidden md:flex">
+                <div id="the-completo"></div>
+            </div>
+
+            <!-- PANEL DE CONTROL -->
+            <div id="ingredients-area">
+                <h3 id="panel-title" class="text-gray-400 text-center pb-1">ESPERANDO CLIENTE...</h3>
+                
+                <!-- BARRA PACIENCIA INTEGRADA -->
+                <div class="w-full h-5 bg-gray-900 border border-gray-600 mb-3 relative">
+                    <div id="patience-fill" class="h-full bg-green-500 transition-all duration-300" style="width: 100%;"></div>
+                    <span class="absolute inset-0 flex items-center justify-center text-xs text-white font-bold tracking-widest drop-shadow-md" style="text-shadow: 1px 1px 0 #000;">PACIENCIA</span>
+                </div>
+
+                <!-- FASE: INTERROGATORIO -->
+                <div id="controls-talk" class="hidden flex flex-col gap-0">
+
+                    <div class="question-group">
+                        <div class="question-label hidden md:block">PERFIL (Coste Alto)</div>
+                        <div class="grid grid-cols-2 gap-1">
+                            <button class="btn-retro" onclick="game.ask('work')"><span>👔 Trabajo</span> <span
+                                    class="text-red-500">-20%</span></button>
+                            <button class="btn-retro" onclick="game.ask('origin')"><span>🏠 Origen</span> <span
+                                    class="text-red-500">-20%</span></button>
+                            <button class="btn-retro" onclick="game.ask('family')"><span>👨‍👩‍👧 Familia</span> <span
+                                    class="text-red-500">-25%</span></button>
+                            <button class="btn-retro" onclick="game.ask('hobby')"><span>🎮 Hobby</span> <span
+                                    class="text-red-500">-15%</span></button>
+                        </div>
+                    </div>
+
+                    <div class="question-group">
+                        <div class="question-label hidden md:block">ENTORNO (Coste Medio)</div>
+                        <div class="grid grid-cols-2 gap-1">
+                            <button class="btn-retro" onclick="game.ask('weather')"><span>🌧️ Clima</span> <span
+                                    class="text-yellow-500">-10%</span></button>
+                            <button class="btn-retro" onclick="game.ask('city')"><span>🏙️ Ciudad</span> <span
+                                    class="text-yellow-500">-10%</span></button>
+                        </div>
+                    </div>
+
+                    <div class="question-group">
+                        <div class="question-label hidden md:block">PEDIDO (Coste Bajo)</div>
+                       
+                    </div>
+
+                     <button class="btn-retro" onclick="game.ask('order_detail')"><span>📝 ¿CÓMO LO QUIERE?</span>
+                            <span class="text-green-500">-5%</span></button>
+
+                    <button class="btn-retro bg-blue-900 border-blue-500 mt-1 justify-center"
+                        onclick="game.startCooking()">
+                        <span>🔥 A COCINAR</span>
+                    </button>
+                </div>
+
+                <!-- FASE: PAN -->
+                <div id="controls-pan" class="hidden">
+                    <button class="btn-retro w-full mb-2" onclick="game.addPan()">[1] Poner Pan</button>
+                </div>
+
+                <!-- FASE: VIENESA -->
+                <div id="controls-vienesa" class="hidden flex flex-col gap-2">
+                    <button class="btn-retro w-full" onclick="game.addVienesa('normal')">[2] Vienesa Normal</button>
+                    <button class="btn-retro btn-danger w-full" onclick="game.addVienesa('explosive')">[X] VIENESA
+                        EXPLOSIVA</button>
+                </div>
+
+                <!-- FASE: AGREGADOS -->
+                <div id="controls-toppings" class="hidden">
+                    <div class="grid grid-cols-2 gap-2 mb-4">
+                        <button class="btn-retro text-sm" onclick="game.addTopping('tomate')">🍅 Tomate</button>
+                        <button class="btn-retro text-sm" onclick="game.addTopping('palta')">🥑 Palta</button>
+                        <button class="btn-retro text-sm" onclick="game.addTopping('chucrut')">🥬 Chucrut</button>
+                        <button class="btn-retro text-sm" onclick="game.addTopping('americana')">🥕 Americana</button>
+                        <button class="btn-retro text-sm" onclick="game.addTopping('mayo')">⚪ Mayo</button>
+                        <button class="btn-retro text-sm" onclick="game.addTopping('ketchup')">🔴 Ketchup</button>
+                        <button class="btn-retro text-sm" onclick="game.addTopping('mostaza')">🟡 Mostaza</button>
+                        <button class="btn-retro text-sm" onclick="game.addTopping('aji')">🌶️ Ají</button>
+                    </div>
+                    <button class="btn-retro w-full bg-green-900 border-green-500 justify-center"
+                        onclick="game.serve()">🛎️ ENTREGAR PEDIDO</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLAS -->
+    <div id="start-screen" class="fixed inset-0 bg-black flex flex-col items-center justify-center z-50 text-center">
+        <h1 class="text-5xl text-red-600 mb-2 font-bold tracking-widest">COMPLETO CART FROM HELL: AHHHYUN CATS CITY EDITION</h1>
+        <div class="bg-gray-900 p-6 border border-gray-700 max-w-lg text-left">
+            <p class="mb-4 text-center text-white">Sobrevive 6 clientes. Sin ayudas visuales.</p>
+            <ul class="text-sm space-y-2 mb-6">
+                <li>🕵️ <strong>Confía en tu oído y lógica:</strong> Las entidades no tienen ojos rojos ni voces raras.
+                    Se ven como humanos.</li>
+                <li>🗣️ <strong>Analiza lo que dicen:</strong> Si sus respuestas son incoherentes o siniestras, ten
+                    cuidado.</li>
+                <li>📝 <strong>¿Cómo lo quiere?:</strong> Pregunta el pedido y memorízalo.</li>
+                <li>🌭 <strong>Acción:</strong>
+                    <br>- Humano: Completo Normal (tal cual lo pidió).
+                    <br>- Entidad: Vienesa Explosiva (ignora el pedido).
+                </li>
+            </ul>
+            <button onclick="game.start()" class="btn-retro text-xl px-8 py-4 w-full justify-center">COMENZAR
+                TURNO</button>
+        </div>
+    </div>
+
+    <div id="game-over-screen"
+        class="fixed inset-0 bg-red-900 z-50 hidden flex flex-col items-center justify-center text-center">
+        <h1 class="text-8xl text-black font-bold mb-4">MUERTO</h1>
+        <p id="death-reason" class="text-2xl bg-black text-white p-4 mb-8">...</p>
+        <button onclick="location.reload()" class="btn-retro bg-black text-white border-white">REINTENTAR</button>
+    </div>
+
+    <div id="win-screen"
+        class="fixed inset-0 bg-green-900 z-50 hidden flex flex-col items-center justify-center text-center">
+        <h1 class="text-6xl text-white font-bold mb-4">TURNO TERMINADO</h1>
+        <p class="text-2xl mb-8">Has sobrevivido a la noche.</p>
+        <p id="final-score" class="text-4xl text-yellow-400 font-bold mb-8">$0</p>
+        <button onclick="location.reload()" class="btn-retro bg-black text-white border-white">OTRO TURNO</button>
+    </div>
+
+    <script src="characters.js"></script>
+    <script>
+        const AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)();
+
+        window.game = {
+            state: 'menu',
+            time: 0,
+            money: 0,
+            turnCount: 0,
+            customer: null,
+            prep: { pan: false, type: null, toppings: [] },
+            patienceTimer: null,
+
+            COSTS: {
+                'work': 20,
+                'origin': 30,
+                'family': 35,
+                'hobby': 35,
+                'weather': 10,
+                'city': 15,
+                'order_detail': 5
+            },
+
+            TOTAL_TURNS: 6,
+            MINUTES_PER_TURN: 30,
+
+            deck: [],
+
+            start() {
+                if (typeof CHARACTERS_DB === 'undefined') {
+                    console.error("Error: CHARACTERS_DB no está definido. Verifica que characters.js se haya cargado correctamente.");
+                    alert("Error: No se pudo cargar la base de datos de personajes.");
+                    return;
+                }
+
+                this.updateCostLabels();
+
+                if (AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume();
+                document.getElementById('start-screen').classList.add('hidden');
+
+                // Mezclar y seleccionar personajes. Aseguramos mezcla total.
+                this.deck = [...CHARACTERS_DB].sort(() => Math.random() - 0.5);
+
+                // Asegurar que solo jugamos 6 turnos aunque haya más personajes en DB
+                this.deck = this.deck.slice(0, 6);
+
+                this.state = 'playing';
+                this.time = 0;
+                this.money = 0;
+                this.turnCount = 6;
+                this.renderTime();
+                this.scheduleNextCustomer();
+                this.playDrone();
+            },
+
+            updateCostLabels() {
+                document.querySelectorAll("button[onclick^='game.ask']").forEach(btn => {
+                    const match = btn.getAttribute("onclick").match(/'([^']+)'/);
+                    if (match && this.COSTS[match[1]]) {
+                        const span = btn.querySelector("span:nth-of-type(2)");
+                        if (span) span.innerText = `-${this.COSTS[match[1]]}%`;
+                    }
+                });
+            },
+
+            advanceTime() {
+                this.time += this.MINUTES_PER_TURN;
+                this.turnCount--;
+                this.renderTime();
+
+                if (this.turnCount <= 0) {
+                    setTimeout(() => this.win(), 1000);
+                    return true;
+                }
+                return false;
+            },
+
+            renderTime() {
+                let totalMins = this.time;
+                let h = Math.floor(totalMins / 60);
+                let m = totalMins % 60;
+                let displayH = h === 0 ? 12 : (h > 12 ? h - 12 : h);
+                let display = `${displayH < 10 && displayH !== 12 ? '0' + displayH : displayH}:${m < 10 ? '0' + m : m}`;
+                document.getElementById('clock-panel').innerText = display;
+                document.getElementById('turn-indicator').innerText = `Clientes: ${this.turnCount}`;
+            },
+
+            scheduleNextCustomer() {
+                if (this.state !== 'playing') return;
+                const delay = Math.random() * 2000 + 1000;
+                setTimeout(() => {
+                    if (this.state === 'playing' && !this.customer) this.spawnCustomer();
+                }, delay);
+            },
+
+            spawnCustomer() {
+                if (this.deck.length === 0) return;
+                const charData = this.deck.pop();
+
+                this.customer = {
+                    ...charData,
+                    patience: 100,
+                    voicePitch: [0.6, 1.0, 1.4][Math.floor(Math.random() * 3)] // 3 tipos de voz
+                };
+
+                // Reset UI
+                const el = document.getElementById('customer');
+                
+                // Set Avatar
+                const seed = this.customer.id;
+                const avatarUrl = `https://api.dicebear.com/9.x/notionists/svg?seed=${seed}`;
+                el.innerHTML = `<img src="${avatarUrl}" alt="${seed}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 100px 100px 0 0;">`;
+
+                el.style.bottom = "-20px";
+                document.getElementById('dialogue-bubble').style.display = 'none';
+
+                this.playSound('step');
+                this.updatePatienceUI();
+
+                setTimeout(() => {
+                    this.speak(this.customer.intro);
+                    this.setControls('talk');
+                }, 1000);
+            },
+
+            ask(topic) {
+                if (!this.customer) return;
+
+                // Costes de Paciencia desde configuración
+                const cost = this.COSTS[topic] || 5;
+
+                this.customer.patience -= cost;
+                this.updatePatienceUI();
+
+                if (this.customer.patience <= 0) {
+                    this.speak("¡YA CÁLLATE Y DAME LA COMIDA!");
+                    this.startCooking(true);
+                    return;
+                }
+
+                const text = this.customer.responses[topic] || "...";
+                this.speak(text);
+            },
+
+            speak(text) {
+                const bubble = document.getElementById('dialogue-bubble');
+                bubble.innerText = text;
+                bubble.style.display = 'block';
+
+                // Cancelar síntesis de voz anterior si la hubiera
+                window.speechSynthesis.cancel();
+                
+                // Reproducir efecto "Animal Crossing" / "Undertale"
+                this.playVoice();
+            },
+
+            playVoice() {
+                if (!this.customer) return;
+                const pitch = this.customer.voicePitch;
+                const now = AUDIO_CTX.currentTime;
+                
+                // Generar una ráfaga de sonidos cortos "biri biri"
+                // 6 notas rápidas
+                for (let i = 0; i < 6; i++) {
+                    const osc = AUDIO_CTX.createOscillator();
+                    const gain = AUDIO_CTX.createGain();
+                    
+                    osc.connect(gain);
+                    gain.connect(AUDIO_CTX.destination);
+
+                    // Variación tonal para que suene como habla
+                    const baseFreq = 200 * pitch;
+                    const freqVar = Math.random() * 50 - 25;
+                    
+                    osc.type = 'triangle'; // Suena más suave, tipo 8-bit
+                    osc.frequency.setValueAtTime(baseFreq + freqVar, now + i * 0.08);
+                    
+                    // Envolvente corta (staccato)
+                    gain.gain.setValueAtTime(0, now + i * 0.08);
+                    gain.gain.linearRampToValueAtTime(0.15, now + i * 0.08 + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.08 + 0.06);
+
+                    osc.start(now + i * 0.08);
+                    osc.stop(now + i * 0.08 + 0.07);
+                }
+            },
+
+            updatePatienceUI() {
+                if (!this.customer) return;
+                const fill = document.getElementById('patience-fill');
+                let p = this.customer.patience;
+                if (p < 0) p = 0;
+                fill.style.width = `${p}%`;
+
+                if (p > 50) fill.style.backgroundColor = '#0f0';
+                else if (p > 25) fill.style.backgroundColor = '#ff0';
+                else fill.style.backgroundColor = '#f00';
+            },
+
+            startCooking(keepBubble = false) {
+                if (!keepBubble) document.getElementById('dialogue-bubble').style.display = 'none';
+                this.setControls('pan');
+                this.startPatienceDecay();
+            },
+
+            startPatienceDecay() {
+                this.stopPatienceDecay();
+                
+                // Si el cliente ya estaba furioso (paciencia <= 0), le damos un "segundo aire" de furia
+                // para que el jugador tenga al menos unos segundos para cocinar.
+                if (this.customer.patience <= 0) {
+                    this.customer.patience = 15;
+                    this.updatePatienceUI();
+                }
+
+                this.patienceTimer = setInterval(() => {
+                    if (!this.customer) return;
+                    this.customer.patience -= 1;
+                    this.updatePatienceUI();
+
+                    if (this.customer.patience <= 0) {
+                        this.stopPatienceDecay();
+                        this.triggerGameOver("TE DEMORASTE DEMASIADO. EL CLIENTE SE FURIÓ Y TE MATÓ.");
+                    }
+                }, 1000);
+            },
+
+            stopPatienceDecay() {
+                if (this.patienceTimer) {
+                    clearInterval(this.patienceTimer);
+                    this.patienceTimer = null;
+                }
+            },
+
+            resetKitchen() {
+                this.prep = { pan: false, type: null, toppings: [] };
+                document.getElementById('the-completo').innerHTML = '';
+            },
+
+            setControls(phase) {
+                ['controls-talk', 'controls-pan', 'controls-vienesa', 'controls-toppings'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+                document.getElementById(`controls-${phase}`).classList.remove('hidden');
+
+                const titles = {
+                    talk: "INTERROGATORIO",
+                    pan: "PREPARACIÓN: PAN",
+                    vienesa: "PREPARACIÓN: VIENESA",
+                    toppings: "PREPARACIÓN: AGREGADOS"
+                };
+                document.getElementById('panel-title').innerText = titles[phase] || "COCINA";
+
+                // Handle Plate Visibility
+                const plate = document.getElementById('plate-area');
+                if (phase === 'talk') {
+                    // Mobile: Hidden. Desktop: Visible (flex).
+                    plate.classList.add('hidden');
+                    plate.classList.add('md:flex');
+                    plate.classList.remove('flex'); // Remove bare 'flex' if present
+                } else {
+                    // Cooking: Visible everywhere
+                    plate.classList.remove('hidden');
+                    plate.classList.add('flex');
+                }
+
+                if (phase === 'pan') this.resetKitchen();
+            },
+
+            // --- COCINA ACTIONS ---
+            addPan() {
+                this.playSound('pop');
+                this.prep.pan = true;
+                const el = document.createElement('div');
+                el.className = 'ing-pan';
+                document.getElementById('the-completo').appendChild(el);
+                this.setControls('vienesa');
+            },
+
+            addVienesa(type) {
+                this.playSound('squish');
+                this.prep.type = type;
+                const el = document.createElement('div');
+                el.className = 'ing-vienesa ' + (type === 'explosive' ? 'explosive' : '');
+                document.getElementById('the-completo').appendChild(el);
+                this.setControls('toppings');
+            },
+
+            addTopping(ing) {
+                if (this.prep.toppings.includes(ing)) return;
+                this.playSound('squish');
+                this.prep.toppings.push(ing);
+                const el = document.createElement('div');
+                el.className = `ing-${ing}`;
+                document.getElementById('the-completo').appendChild(el);
+            },
+
+            serve() {
+                this.stopPatienceDecay();
+                if (!this.customer) return;
+                document.getElementById('dialogue-bubble').style.display = 'none';
+
+                let gameOver = false;
+                let message = "";
+
+                // 1. Verificar si es Entidad y usamos explosivos
+                if (this.customer.type === 'entity') {
+                    if (this.prep.type === 'explosive') {
+                        // BIEN: Matamos al monstruo
+                        this.playSound('boom');
+                        this.triggerExplosion();
+                    } else {
+                        // MAL: No le dimos explosivo
+                        gameOver = true;
+                        message = "LE DISTE COMIDA NORMAL. LA ENTIDAD PREFERÍA TU CARNE.";
+                    }
+                }
+                // 2. Verificar si es Humano
+                else {
+                    if (this.prep.type === 'explosive') {
+                        // MAL: Matamos humano
+                        gameOver = true;
+                        message = "LE DISTE EXPLOSIVOS A UN HUMANO. ERES UN PSICÓPATA.";
+                    } else {
+                        // BIEN: Es humano y comida normal.
+                        // 3. AHORA verificar los ingredientes del pedido
+                        const correctOrder = this.checkOrder();
+                        if (correctOrder) {
+                            this.money += 1900; // PRECIO ACTUALIZADO
+                            this.playSound('cash');
+                        } else {
+                            this.money -= 500; // Penalización por pedido incorrecto
+                            this.playSound('error');
+                        }
+                    }
+                }
+
+                document.getElementById('money-panel').innerText = `$${this.money}`;
+
+                if (gameOver) {
+                    this.triggerGameOver(message);
+                } else {
+                    // Animar salida
+                    const killed = (this.customer.type === 'entity' && this.prep.type === 'explosive');
+                    this.customerLeave(killed);
+                    const finished = this.advanceTime();
+                    if (!finished) this.scheduleNextCustomer();
+                }
+            },
+
+            checkOrder() {
+                const playerToppings = [...this.prep.toppings].sort();
+                const requiredToppings = [...this.customer.order].sort();
+                return JSON.stringify(playerToppings) === JSON.stringify(requiredToppings);
+            },
+
+            triggerExplosion() {
+                const rect = document.getElementById('customer').getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+
+                for (let i = 0; i < 60; i++) {
+                    const p = document.createElement('div');
+                    p.style.position = 'fixed';
+                    p.style.left = centerX + 'px';
+                    p.style.top = centerY + 'px';
+                    p.style.width = (Math.random() * 10 + 5) + 'px';
+                    p.style.height = p.style.width;
+                    p.style.backgroundColor = ['#ff0000', '#ffaa00', '#ffff00', '#880000'][Math.floor(Math.random() * 4)];
+                    p.style.borderRadius = '50%';
+                    p.style.pointerEvents = 'none';
+                    p.style.zIndex = '100';
+                    document.body.appendChild(p);
+
+                    const angle = Math.random() * Math.PI * 2;
+                    const dist = Math.random() * 200 + 50;
+                    const x = Math.cos(angle) * dist;
+                    const y = Math.sin(angle) * dist;
+
+                    const anim = p.animate([
+                        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+                        { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(0)`, opacity: 0 }
+                    ], {
+                        duration: Math.random() * 500 + 400,
+                        easing: 'cubic-bezier(0.25, 1, 0.5, 1)'
+                    });
+
+                    anim.onfinish = () => p.remove();
+                }
+            },
+
+            customerLeave(died) {
+                const el = document.getElementById('customer');
+                if (died) {
+                    // Flash sutil
+                    document.body.style.background = '#500';
+                    setTimeout(() => document.body.style.background = '#050505', 100);
+                    el.style.bottom = "-500px";
+                } else {
+                    el.style.bottom = "-500px";
+                }
+                this.customer = null;
+                setTimeout(() => {
+                    document.getElementById('the-completo').innerHTML = '';
+                    el.style.transform = "translateX(-50%)";
+                }, 1000);
+
+                // Reset UI
+                ['controls-talk', 'controls-pan', 'controls-vienesa', 'controls-toppings'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+                document.getElementById('panel-title').innerText = "ESPERANDO...";
+            },
+
+            triggerGameOver(reason) {
+                this.stopPatienceDecay();
+                this.state = 'gameover';
+                window.speechSynthesis.cancel();
+                document.getElementById('game-over-screen').classList.remove('hidden');
+                document.getElementById('death-reason').innerText = reason;
+                this.playSound('scream');
+            },
+
+            win() {
+                this.state = 'win';
+                window.speechSynthesis.cancel();
+                document.getElementById('win-screen').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `$${this.money}`;
+            },
+
+            playSound(type) {
+                const osc = AUDIO_CTX.createOscillator();
+                const gain = AUDIO_CTX.createGain();
+                osc.connect(gain);
+                gain.connect(AUDIO_CTX.destination);
+                const now = AUDIO_CTX.currentTime;
+
+                if (type === 'pop') {
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.exponentialRampToValueAtTime(400, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now); osc.stop(now + 0.1);
+                } else if (type === 'squish') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(100, now);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now); osc.stop(now + 0.1);
+                } else if (type === 'cash') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.linearRampToValueAtTime(1200, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                } else if (type === 'boom') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(50, now);
+                    osc.frequency.exponentialRampToValueAtTime(10, now + 0.5);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now); osc.stop(now + 0.5);
+                } else if (type === 'scream') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(100, now + 1.0);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.linearRampToValueAtTime(0, now + 1.0);
+                    osc.start(now); osc.stop(now + 1.0);
+                } else if (type === 'step') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(100, now);
+                    osc.frequency.exponentialRampToValueAtTime(10, now + 0.2);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.linearRampToValueAtTime(100, now + 0.3);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                }
+            },
+
+            playDrone() {
+                const osc = AUDIO_CTX.createOscillator();
+                const gain = AUDIO_CTX.createGain();
+                osc.connect(gain);
+                gain.connect(AUDIO_CTX.destination);
+                osc.frequency.value = 40;
+                gain.gain.value = 0.05;
+                osc.start();
+            }
+        };
+    </script>
+</body>
+
+</html>

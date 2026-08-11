@@ -1,0 +1,432 @@
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+body {
+    background-color: #050505;
+    color: #eee;
+    font-family: 'VT323', monospace;
+    overflow: hidden;
+    user-select: none;
+}
+
+/* --- EFECTOS CRT --- */
+#crt-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+    background-size: 100% 2px, 3px 100%;
+    pointer-events: none;
+    z-index: 50;
+    box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.9);
+}
+
+/* --- LAYOUT --- */
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh; /* Fallback */
+    height: 100dvh; /* Mobile viewport fix */
+    display: flex;
+    flex-direction: column;
+}
+
+#window-view {
+    flex: 30; /* Mobile: Reduced to 30% */
+    background: radial-gradient(circle at center, #1a2333 0%, #000 90%);
+    position: relative;
+    border-bottom: 20px solid #111;
+    overflow: hidden;
+}
+
+#counter-top {
+    flex: 70; /* Mobile: Increased to 70% */
+    background: #2a2a2a;
+    border-top: 5px solid #444;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: inset 0 0 50px #000;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+    #window-view {
+        flex: 1; /* Desktop: 50/50 */
+    }
+    #counter-top {
+        flex: 1; /* Desktop: 50/50 */
+        flex-direction: row;
+    }
+}
+
+/* --- CLIENTE --- */
+#customer {
+    position: absolute;
+    bottom: -50px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px; /* Mobile: Smaller customer */
+    height: 260px; /* Mobile: Reduced height to lower head */
+    background: #080808;
+    border-radius: 100px 100px 0 0;
+    transition: bottom 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+    #customer {
+        width: 250px;
+        height: 400px;
+    }
+}
+
+.customer-eyes {
+    width: 120px;
+    height: 20px;
+    display: flex;
+    justify-content: space-between;
+    margin-top: -100px;
+    opacity: 0;
+    transition: opacity 0.5s;
+}
+
+/* Ojos normales siempre */
+.eye {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 5px #fff;
+    opacity: 0.3;
+}
+
+/* --- COCINA E INGREDIENTES --- */
+#ingredients-area {
+    width: 100%;
+    padding: 15px;
+    background: #222;
+    border-right: 2px solid #333;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 10;
+    overflow-y: auto;
+    flex: 1; /* Mobile: Take remaining space */
+    min-height: 0;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+    #ingredients-area {
+        width: 400px;
+        height: 100%;
+        flex: none; /* Desktop: Fixed width */
+    }
+}
+
+#plate-area {
+    /* display: flex; Removed to allow Tailwind classes to control visibility */
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    background: url('data:image/svg+xml;utf8,<svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><g fill="%23333" fill-rule="evenodd"><path d="M0 40L40 0H20L0 20M40 40V20L20 40"/></g></svg>');
+    flex: 0 0 12vh; /* Mobile: Reduced to 12% */
+    border-bottom: 2px solid #444;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+    #plate-area {
+        flex: 1; /* Desktop: Grow to fill */
+        height: auto;
+    }
+}
+
+#the-completo {
+    width: 300px;
+    height: 100px;
+    position: relative;
+    transition: all 0.3s;
+}
+
+/* Estilos Ingredientes */
+.ing-pan {
+    width: 300px;
+    height: 90px;
+    background: #d4a574;
+    border-radius: 40px;
+    border: 4px solid #b08d55;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5);
+}
+
+.ing-pan::after {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 20px;
+    right: 20px;
+    height: 60px;
+    background: #4a3b2a;
+    opacity: 0.2;
+    border-radius: 20px;
+}
+
+.ing-vienesa {
+    width: 260px;
+    height: 40px;
+    background: #e07a5f;
+    border-radius: 20px;
+    position: absolute;
+    top: 25px;
+    left: 20px;
+    z-index: 2;
+    box-shadow: inset 0 -2px 5px rgba(0, 0, 0, 0.3);
+}
+
+/* RESTAURADA: Animación de Vienesa Explosiva */
+.ing-vienesa.explosive {
+    background: #8b0000;
+    animation: pulse-red 1s infinite;
+}
+
+@keyframes pulse-red {
+    0% {
+        box-shadow: 0 0 0 #f00;
+    }
+
+    50% {
+        box-shadow: 0 0 15px #f00;
+    }
+
+    100% {
+        box-shadow: 0 0 0 #f00;
+    }
+}
+
+/* Agregados Base */
+.ing-tomate {
+    width: 240px;
+    height: 20px;
+    background: repeating-linear-gradient(45deg, #cc3333, #cc3333 10px, #aa2222 10px, #aa2222 20px);
+    position: absolute;
+    top: 20px;
+    left: 30px;
+    border-radius: 10px;
+    z-index: 3;
+}
+
+.ing-palta {
+    width: 250px;
+    height: 30px;
+    background: #558b2f;
+    position: absolute;
+    top: 15px;
+    left: 25px;
+    border-radius: 15px;
+    z-index: 4;
+}
+
+.ing-chucrut {
+    width: 240px;
+    height: 20px;
+    background: repeating-linear-gradient(90deg, #d4d46a, #d4d46a 5px, #baba55 5px, #baba55 10px);
+    position: absolute;
+    top: 25px;
+    left: 30px;
+    border-radius: 10px;
+    z-index: 3;
+}
+
+.ing-americana {
+    width: 240px;
+    height: 20px;
+    background: repeating-linear-gradient(45deg, #ff9800, #ff9800 5px, #e65100 5px, #e65100 10px);
+    position: absolute;
+    top: 25px;
+    left: 30px;
+    border-radius: 10px;
+    z-index: 3;
+}
+
+.ing-mayo {
+    width: 240px;
+    height: 15px;
+    background: #fff;
+    position: absolute;
+    top: 15px;
+    left: 30px;
+    border-radius: 10px;
+    z-index: 5;
+    box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* Salsas */
+.ing-ketchup {
+    width: 220px;
+    height: 6px;
+    background: #d00;
+    position: absolute;
+    top: 18px;
+    left: 40px;
+    z-index: 6;
+    border-radius: 3px;
+    transform: rotate(-1deg);
+}
+
+.ing-mostaza {
+    width: 220px;
+    height: 6px;
+    background: #ee0;
+    position: absolute;
+    top: 22px;
+    left: 40px;
+    z-index: 6;
+    border-radius: 3px;
+    transform: rotate(1deg);
+}
+
+.ing-aji {
+    width: 220px;
+    height: 6px;
+    background: #080;
+    position: absolute;
+    top: 26px;
+    left: 40px;
+    z-index: 6;
+    border-radius: 3px;
+    opacity: 0.8;
+}
+
+/* --- UI COMPONENTES --- */
+.btn-retro {
+    background: #333;
+    color: #0f0;
+    border: 1px solid #0f0;
+    padding: 4px 6px; /* Mobile: More compact */
+    /* Compacto */
+    font-family: 'VT323', monospace;
+    font-size: 0.95rem; /* Mobile: Smaller font */
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.1s;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px; /* Ensure touch target */
+}
+
+@media (min-width: 768px) {
+    .btn-retro {
+        padding: 5px 8px;
+        font-size: 1.05rem;
+    }
+}
+
+.btn-retro:hover {
+    background: #0f0;
+    color: #000;
+}
+
+.btn-retro:disabled {
+    border-color: #555;
+    color: #555;
+    cursor: not-allowed;
+    background: #222;
+}
+
+.btn-danger {
+    color: #f88;
+    border-color: #f00;
+}
+
+.btn-danger:hover {
+    background: #500;
+    color: #fff;
+}
+
+.question-group {
+    margin-bottom: 4px; /* Mobile: Less margin */
+    border-left: 2px solid #555;
+    padding-left: 5px;
+}
+
+@media (min-width: 768px) {
+    .question-group {
+        margin-bottom: 8px;
+    }
+}
+
+.question-label {
+    font-size: 0.8rem;
+    color: #888;
+    margin-bottom: 2px;
+    text-transform: uppercase;
+}
+
+#dialogue-bubble {
+    position: absolute;
+    top: auto;
+    bottom: 10px; /* Mobile: Bottom of window */
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    color: #000;
+    padding: 10px; /* Mobile: Less padding */
+    border-radius: 15px;
+    border: 3px solid #000;
+    width: 90%; /* Mobile: Fit screen */
+    max-width: 600px;
+    font-size: 1.1rem; /* Mobile: Smaller text */
+    display: none;
+    z-index: 20;
+    font-family: 'VT323', monospace;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+}
+
+@media (min-width: 768px) {
+    #dialogue-bubble {
+        top: auto;
+        bottom: 20px;
+        width: auto;
+        padding: 20px;
+        font-size: 1.4rem;
+        border-width: 4px;
+        border-radius: 20px;
+    }
+}
+
+#dialogue-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    border-width: 20px 20px 0;
+    border-style: solid;
+    border-color: #000 transparent;
+}
+
+#patience-bar {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 250px;
+    height: 15px;
+    background: #333;
+    border: 2px solid #555;
+}
+
+#patience-fill {
+    width: 100%;
+    height: 100%;
+    background: #0f0;
+    transition: width 0.3s, background-color 0.3s;
+}
+
+/* #clock-panel removed to use Tailwind classes in HTML */
